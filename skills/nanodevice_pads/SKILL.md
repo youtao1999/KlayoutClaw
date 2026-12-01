@@ -1,6 +1,6 @@
 ---
 name: nanodevice_pads
-description: Write the big pads (2/1, large beam current) of a six-piece dual-gated graphene device after nanodevice_electrodes. One big axis-aligned rectangle per electrode, in two columns left and right of the stack, with a trapezoidal tentacle reaching in to the electrode's tail.
+description: Write the big pads (2/1, large beam current) of a six-piece dual-gated graphene device after nanodevice_electrodes. One big axis-aligned rectangle per electrode, in two opposite groups on the strip's two sides (columns left and right, or rows below and above, along the chip axis nearest the arms), with a trapezoidal tentacle reaching in to the electrode's tail.
 ---
 
 # nanodevice_pads -- big pads of a six-piece stack
@@ -11,14 +11,19 @@ User (2026-11-17): not many requirements on the big pads. They must be big, good
 rectangular, spread around the stack, and connect to the tails of the electrodes through
 trapezoidal tentacles coming out of each pad.
 
-**Rule (user, 2026-12-01): the pads sandwich the device from the left and the right** (two
-columns, GDS x), instead of circling it. With many arms the columns get long and move out as far
-as the set rules need ("have the pads extend a wider region"). `--layout ring` keeps the old
-circle for a device where the user asks for it. nanodevice_electrodes puts its tails in two
-matching columns (`--tails sides`). Frames (user, 2026-12-01): "electrodes should use the strip
-frame and the pads should use the absolute frame of the chip: the former is for connecting the
-hallbar whereas the latter is for wirebonding." So each whole strip-frame tail column goes to one
-pad column (GDS left or right). Stick to simple shapes. The fine electrodes
+**Rule (user, 2026-12-01): the pads sandwich the device from two opposite sides** instead of
+circling it: "the point of us requiring the pads to be on the two sides of the device is because
+the chip holder for wire bonding only has pins on the sides", and "if the strip is horizontal then
+the pads [have] to be above and below the strip". So the pads form two opposite groups on the
+strip's two sides along the chip axis nearest the arms' direction x' (the pad axis): a left and a
+right column for a near-vertical strip, a row below and a row above for a near-horizontal one
+(the chip can be mounted either way round in the holder). With many arms the groups get long and
+move out as far as the set rules need ("have the pads extend a wider region"). `--layout ring`
+keeps the old circle for a device where the user asks for it. nanodevice_electrodes puts its
+tails in two matching columns (`--tails sides`). Frames (user, 2026-12-01): "electrodes should use
+the strip frame and the pads should use the absolute frame of the chip: the former is for
+connecting the hallbar whereas the latter is for wirebonding." So each whole strip-frame tail
+column goes to one pad group (GDS left/right or below/above). Stick to simple shapes. The fine electrodes
 are thin (about 1 um), so dirt on them can break the contact: keep them short and let the
 tentacles bridge the distance (the electrode skill puts the tails as close as the flakes
 allow).
@@ -48,9 +53,11 @@ Pads Bₖ and tentacles Kₖ (2/1), leads Lₖ (2/0) with tails tₖ, F = boundi
 - Kₖ is a trapezoid; tₖ ∈ Kₖ; Kₖ ∩ Bₖ ≠ ∅; Kₖ ∩ Bⱼ = ∅ (j ≠ k)
 - (Bₖ ∪ Kₖ) ∩ Lⱼ = ∅ for j ≠ k (each pad connects to exactly its own lead)
 - Bₖ, Bⱼ 20 um apart; Kₖ 20 um from Kⱼ and Bⱼ (j ≠ k)
-- sides layout: the tails' two strip-frame columns (sign of x' from the channel centre) go to the
-  two pad columns, the one with the smaller mean GDS x to the left, the other to the right; in each
-  column the pads are in their tails' GDS y order (tentacles do not cross)
+- sides layout: pad axis = the chip axis (GDS x or y) nearest the arms' direction x'; the tails'
+  two strip-frame columns (sign of x' from the channel centre) go to the two opposite pad groups,
+  the one with the smaller mean coordinate along the pad axis to the negative side (left / below),
+  the other to the positive side (right / above); in each group the pads are in their tails' order
+  along the other chip axis (tentacles do not cross)
 - (Bₖ ∪ Kₖ) ∩ (F grown by 20 um, corners cut) = ∅ (clear of the stack;
   cut corners keep about 20 um from F at the corners too, not 20 × √2)
 Numbers are Claude's choices.
@@ -62,7 +69,7 @@ the `nanodevice_topgate`, `nanodevice_contacts` and `nanodevice_electrodes` glos
 
 | Term | Definition | Layer |
 |---|---|---|
-| big pads | big, rectangular, simple pads left and right of the stack (two columns), large beam current; each connects to the tail of an electrode through a tentacle | 2/1 |
+| big pads | big, rectangular, simple pads in two opposite groups on the stack's two sides (columns left and right, or rows below and above: the wire-bonding chip holder has pins on two sides only), large beam current; each connects to the tail of an electrode through a tentacle | 2/1 |
 | tentacle | trapezoid coming out of a big pad, wide at the pad, narrow at the electrode's tail, making contact with the electrode | 2/1 |
 | tail (of an electrode) | the outer end of an electrode, where its tentacle connects | last point of each 2/0 path |
 
@@ -78,19 +85,20 @@ for s in topgate contacts electrodes; do $P <KlayoutClaw>/skills/nanodevice_$s/s
 Rerun after every `nanodevice_electrodes` run (the tails move).
 
 **Pads and tentacles** (2/1), `pads.py`.
-- pad (`--layout sides`, default): `--size` 120 um square; the tails of each strip-frame tail
-  column (x' < 0 or > 0 from the channel centre) go together to one pad column, the column with the
-  smaller mean GDS x to the left, the other to the right (opposite columns even for a strip turned
-  ~90 deg); each column holds its pads in their tails' GDS y order,
-  `--gap` apart, centred on the channel centre's y; inner edges at x = centre ∓ r, pads running
-  outward along x.
+- pad (`--layout sides`, default): `--size` 120 um square; pad axis = the chip axis nearest the
+  arms' direction x' (GDS x: left and right columns; GDS y: rows below and above). The tails of
+  each strip-frame tail column (x' < 0 or > 0 from the channel centre) go together to one pad
+  group, the one with the smaller mean coordinate along the pad axis to the negative side, the
+  other to the positive side; each group holds its pads in their tails' order along the other
+  chip axis, `--gap` apart, centred on the channel centre along that axis; inner edges at
+  centre ∓ r along the pad axis, pads running outward along it.
 - pad (`--layout ring`): with u = unit(t − channel centre), its inner edge centred at
   m = centre + u·r, running outward along the axis nearest u;
 - tentacle: trapezoid with both parallel sides across that axis, `--base` 40 um wide on
   the pad's inner edge (2 um inside the pad), `--tip` 4 um wide at the tail end; its centre
   line runs from the base centre through the tail and `--into` 5 um past it, so the fine
   lead overlaps the tentacle by about 5 um.
-- r: the smallest from (the tails' farthest x from the centre, or the tail radius for the ring,
+- r: the smallest from (the tails' farthest distance from the centre along the pad axis, or the tail radius for the ring,
   + `--reach` 20 um) upward in 5 um steps for which all set rules hold. Slanted tentacles need room:
   with 36 pads (16 arms per side) the columns start ~1.6 mm from the channel.
 

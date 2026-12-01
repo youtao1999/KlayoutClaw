@@ -47,8 +47,9 @@ top-gate contacts 5/2, BG = bottom graphite 13/0, leads 2/0.
   left and right of the channel centre in the strip frame (x' = ∓ radius; the pads sandwich the
   device, user 2026-12-01). Frames (user, 2026-12-01): "electrodes should use the strip frame and
   the pads should use the absolute frame of the chip: the former is for connecting the hallbar
-  whereas the latter is for wirebonding." nanodevice_pads sends each whole tail column to its left
-  or right (GDS) pad column. Tails sit as
+  whereas the latter is for wirebonding." nanodevice_pads sends each whole tail column to one of
+  two opposite pad groups along the chip axis nearest x' (left/right columns, or rows below/above
+  for a near-horizontal strip: the wire-bonding chip holder has pins on two sides only). Tails sit as
   close as the flakes allow: the flakes' farthest bounding-box corner + 30 um. User (2026-11-17): the electrodes are thin,
   dirt on them can break the contact, so they must not be long; the big pads' tentacles
   reach in to the tails.
