@@ -386,6 +386,9 @@ def main():
             dots.append(np.median(np.array(found), axis=0))
         lines = [(d, cut_direction(pre1, d)) for d in dots[0]]
         parts = split_by_lines(strip, lines)
+        if len(parts) < len(prs):
+            sys.exit("%d cuts split the graphene into %d parts, fewer than %d presses: check the dots and fit_box"
+                     % (len(lines), len(parts), len(prs)))
         taken, pieces = [], []
         for k, (pr, ds) in enumerate(zip(prs, dots)):
             chip = rigid_from_points(dots[0], ds)
