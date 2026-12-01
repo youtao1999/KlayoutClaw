@@ -2,8 +2,9 @@
 centred along the channel, then moved by --shift along y' (+ = towards gate_end); opposite
 arms sit at the same y'. Each arm runs from inside the
 channel (by --overlap) out past the bottom-graphite edge by --overshoot. Default --overshoot max:
-each arm runs out as far as it stays --edge-margin inside the active region (11/4), so the arm tip
-leaves room for the electrode head (user, 2026-11-17: longer arms for head room).
+each arm runs out as far as it stays --edge-margin inside the active region (11/4) and the top
+graphite (the top gate is etched from it), so the arm tip leaves room for the electrode head (user,
+2026-11-17: longer arms for head room).
 
 Usage: python arms.py --flakes prepared.gds --params params.json --writes result.gds
                       --n 3 --width 1 --gap 1 [--shift 0] [--overshoot max|<um>] [--edge-margin 0.1] [--overlap 0.5] [--sides L R]
@@ -24,8 +25,8 @@ ap.add_argument("--n", type=int, required=True, help="arms per side")
 ap.add_argument("--width", type=float, required=True, help="arm width, um")
 ap.add_argument("--gap", type=float, required=True, help="gap between neighbouring arms, um")
 ap.add_argument("--shift", type=float, default=0.0, help="move the arm group along the channel, um")
-ap.add_argument("--overshoot", default="max", help="arm end past the bottom-graphite edge, um, or max (to the active-region edge)")
-ap.add_argument("--edge-margin", type=float, default=0.1, help="um kept inside the active region by --overshoot max")
+ap.add_argument("--overshoot", default="max", help="arm end past the bottom-graphite edge, um, or max (to the edge of the active region and the top graphite)")
+ap.add_argument("--edge-margin", type=float, default=0.1, help="um kept inside the active region and the top graphite by --overshoot max")
 ap.add_argument("--overlap", type=float, default=0.5, help="arm start inside the channel, um")
 ap.add_argument("--sides", nargs="+", default=["L", "R"], choices=["L", "R"])
 ap.add_argument("--channel", default="5/0")
@@ -44,13 +45,13 @@ if span > cy2 - cy1:
 y0 = (cy1 + cy2 - span) / 2 + a.shift
 if y0 < cy1 - 1e-9 or y0 + span > cy2 + 1e-9:
     sys.exit("shift %.3f moves the arms off the channel (allowed +-%.3f um)" % (a.shift, (cy2 - cy1 - span) / 2))
-inA = read_layer(a.writes, "11/4")[0].sized(-D.um(a.edge_margin)) if a.overshoot == "max" else None
+inA = (read_layer(a.writes, "11/4")[0] & D.R("top_graphite")).sized(-D.um(a.edge_margin)) if a.overshoot == "max" else None
 if inA is not None and inA.is_empty():
     sys.exit("--overshoot max needs the active region 11/4: run flakes.py first")
 
 
 def reach(s, edge, y1, y2):
-    """Overshoot past edge: the given number, or the longest that keeps the arm tip inside A."""
+    """Overshoot past edge: the given number, or the longest that keeps the arm tip inside A and the top graphite."""
     if inA is None:
         return float(a.overshoot)
     box = (lambda o: D.box(edge - o, y1, edge, y2)) if s == "L" else (lambda o: D.box(edge, y1, edge + o, y2))

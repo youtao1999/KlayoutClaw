@@ -1,18 +1,22 @@
-"""Big pads (2/1): one rectangle per electrode tail, spread around the stack, each with a
-trapezoidal tentacle out to its tail.
+"""Big pads (2/1): one rectangle per electrode tail, each with a trapezoidal tentacle out to its tail.
 
-Each lead on 2/0 ends at a tail t (nanodevice_electrodes); u = unit(t − channel centre).
-- pad: axis-aligned rectangle (GDS frame), --size square, its inner edge centred at m = centre + u·r
-  and running outward along the axis nearest u.
-- tentacle: trapezoid with both parallel sides across that axis: --base wide on the pad's inner
+Each lead on 2/0 ends at a tail t (nanodevice_electrodes).
+--layout sides (default; rule, user 2026-12-01: the pads sandwich the device from the left and the
+right instead of circling it): two columns of pads, left and right of the channel centre (GDS x).
+A tail left of the centre gets a pad in the left column, else in the right one; in each column the
+pads follow their tails' y order (so tentacles do not cross), --gap apart, the column centred on
+the channel centre's y. The pads' inner edges are at x = centre -/+ r; each pad runs outward along x.
+--layout ring: u = unit(t − channel centre); the pad's inner edge is centred at m = centre + u·r and
+the pad runs outward along the axis nearest u.
+- tentacle: trapezoid with both parallel sides across the pad's axis: --base wide on the pad's inner
   edge (--overlap inside the pad), --tip wide at the tail end; its centre line runs from the base
   centre through the tail and on --into past it (along the axis), so the tail lies inside it and
   the fine lead overlaps it.
-r: the smallest from tail radius + --reach upward in --step steps for which pads keep --gap from
+r: the smallest from the tails' reach + --reach upward in --step steps for which pads keep --gap from
 each other, tentacles keep --gap from each other and from other pads, and nothing touches another
 lead or comes within --clear of the flakes.
 
-Usage: python pads.py --flakes prepared.gds --params params.json --writes result.gds
+Usage: python pads.py --flakes prepared.gds --params params.json --writes result.gds [--layout sides|ring]
                       [--size 120] [--base 40] [--tip 4] [--into 5] [--overlap 2] [--reach 20]
                       [--step 5] [--gap 20] [--clear 20] [--leads 2/0] [--layer 2/1]
 """
@@ -32,6 +36,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--flakes", required=True)
 ap.add_argument("--params", required=True)
 ap.add_argument("--writes", required=True)
+ap.add_argument("--layout", choices=("sides", "ring"), default="sides", help="pads in a left and a right column (default) or around the stack")
 ap.add_argument("--size", type=float, default=120.0, help="um, pad side")
 ap.add_argument("--base", type=float, default=40.0, help="um, tentacle width at the pad")
 ap.add_argument("--tip", type=float, default=4.0, help="um, tentacle width at the tail")
@@ -65,12 +70,23 @@ if not paths:
 leads = [db.Region(p.to_itype(dbu).polygon()) for p in paths]
 tails = [list(p.each_point())[-1] for p in paths]
 rt = max(t.distance(cc) for t in tails)
+pitch = a.size + a.gap
+column = {}                                                      # sides: tail index -> (side, y of the pad centre)
+for side in (-1, 1):
+    mine = sorted((i for i, t in enumerate(tails) if (t.x < cc.x) == (side < 0)), key=lambda i: -tails[i].y)
+    for k, i in enumerate(mine):
+        column[i] = (side, cc.y + (len(mine) - 1) * pitch / 2 - k * pitch)
 
 
-def parts(t, r):
-    """Pad (DBox) and tentacle (DPolygon) for tail t with the pad's inner edge at radius r."""
-    u = (t - cc) * (1.0 / t.distance(cc))
-    m = cc + u * r
+def parts(i, r):
+    """Pad (DBox) and tentacle (DPolygon) for tail i with the pad's inner edge at distance r."""
+    t = tails[i]
+    if a.layout == "sides":
+        side, y = column[i]
+        m, u = db.DPoint(cc.x + side * r, y), db.DVector(side, 0)
+    else:
+        u = (t - cc) * (1.0 / t.distance(cc))
+        m = cc + u * r
     h = a.size / 2
     if abs(u.x) >= abs(u.y):                                     # runs along x
         sx = 1 if u.x > 0 else -1
@@ -109,12 +125,13 @@ def ok(ps):
     return True
 
 
-r = rt + a.reach
-while r < rt + 2000 and not ok([parts(t, r) for t in tails]):
+r0 = (max(abs(t.x - cc.x) for t in tails) if a.layout == "sides" else rt) + a.reach
+r = r0
+while r < r0 + 3000 and not ok([parts(i, r) for i in range(len(tails))]):
     r += a.step
-if r >= rt + 2000:
-    sys.exit("no pad radius fits: lower --size/--base/--gap")
-ps = [parts(t, r) for t in tails]
+if r >= r0 + 3000:
+    sys.exit("no pad distance fits: lower --size/--base/--gap")
+ps = [parts(i, r) for i in range(len(tails))]
 sh = ly.top_cell().shapes(ly.layer(*layer(a.layer)))
 sh.clear()
 for pad, tent in ps:
@@ -125,10 +142,10 @@ opt.format = "GDS2"
 ly.write(a.writes + ".part", opt)
 os.replace(a.writes + ".part", a.writes)
 for t, (pad, tent) in zip(tails, ps):
-    along_x = abs((t - cc).x) >= abs((t - cc).y)
+    along_x = a.layout == "sides" or abs((t - cc).x) >= abs((t - cc).y)
     print("tail (%.1f, %.1f): pad (%.1f, %.1f; %.1f, %.1f), tentacle %.1f um along %s"
           % (t.x, t.y, pad.left, pad.bottom, pad.right, pad.top,
              tent.bbox().width() if along_x else tent.bbox().height(), "x" if along_x else "y"))
-record(a.params, "pads/pads", pads=len(ps), inner_edge_radius=r, tail_radius=round(rt, 3))
-print("%d pads %.0f x %.0f um, inner edges at %.0f um from the channel centre (tails at %.0f um), tentacles %.0f -> %.0f um wide -> %s"
-      % (len(ps), a.size, a.size, r, rt, a.base, a.tip, a.layer))
+record(a.params, "pads/pads", layout=a.layout, pads=len(ps), inner_edge_distance=r, tail_radius=round(rt, 3))
+print("%d pads %.0f x %.0f um (%s), inner edges at %.0f um from the channel centre (tails at %.0f um), tentacles %.0f -> %.0f um wide -> %s"
+      % (len(ps), a.size, a.size, "left and right columns" if a.layout == "sides" else "ring", r, rt, a.base, a.tip, a.layer))
