@@ -10,7 +10,7 @@ series (usually 3 photos): each photo is sharp in a different part. This script
    photo that is sharpest there (local Laplacian energy);
 3. draws the sharp edges of every step on the full-stack photo, one colour per step.
 
-Usage: python3 stack_photos.py --dir <device>/photos --ref 0443 --steps 0424,0425,0426 0427 0428,0429,0430 ... \
+Usage: python3 stack_photos.py --dir <device>/photos --ref <full-stack> --steps <a>,<b>,<c> <d> <e>,<f>,<g> ... \
            --out <device>/klayoutclaw/work/photo_stack [--region x0 y0 x1 y1] [--labels "top-top hBN" ...]
 --steps: one entry per stacking step, in stacking order; photos of one step (a focus series) joined by commas.
 --region: crop of the full-stack frame for the outputs (px), default the whole photo.

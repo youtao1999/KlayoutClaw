@@ -44,10 +44,10 @@ device had its bottom hBN turned 180 deg). So:
  "graphene": {"design": "design.gds", "picked_by": "top_hBN", "picked_by_layer": [40, 0],
               "pieces_layer": [2, 0], "compare": {"bottom_hBN": [50, 0]}},
  "transfer": {"watch": "watch_<yyyymmdd>_<hhmmss>", "anchor": "top_hBN", "cam_um_per_px": 0.29,
-              "graphene": {"gds": "ingredients/Gr001a.gds", "layer": [1, 0], "fit_box": [250, 0, 650, 200],
-                           "presses": ["13:36:01", "13:46:30", "14:00:14"],
-                           "dots": [[[497, 177], [298, 300]], [[523, 300], [327, 430]], [[553, 437], [360, 572]]]},
-              "check": {"graphite": "15:05:12"}},
+              "graphene": {"gds": "ingredients/Gr001a.gds", "layer": [1, 0], "fit_box": [x0, y0, x1, y1],
+                           "presses": ["<hh:mm:ss>", "<hh:mm:ss>", "<hh:mm:ss>"],
+                           "dots": [[[x, y], [x, y]], [[x, y], [x, y]], [[x, y], [x, y]]]},
+              "check": {"graphite": "<hh:mm:ss>"}},
  "deviations": "operator's note: what happened during stacking, how it differs from the plan"
 }
 ```
@@ -132,6 +132,6 @@ Then continue with nanodevice_topgate. The fits, the plan mapping and the alignm
 curved stamp) into the full-stack photo's frame and merges each step's sharp parts. Use it when a flake
 is unclear in the full-stack photo: fit its catalog shape in the step that picked it up.
 ```
-python3 $S/stack_photos.py --dir <device>/photos --ref <full-stack photo> --steps 0424,0425,0426 0427 ... \
+python3 $S/stack_photos.py --dir <device>/photos --ref <full-stack> --steps <a>,<b>,<c> <d> ... \
     --labels "top-top hBN" "top graphite" ... --region x0 y0 x1 y1 --out <device>/klayoutclaw/work/photo_stack
 ```

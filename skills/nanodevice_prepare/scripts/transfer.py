@@ -20,9 +20,9 @@ Usage: python transfer.py --params <device>/klayoutclaw/data/params.json [--list
 prepare.transfer (paths relative to the device folder; skipped if absent):
  {"watch": "<recording folder>", "anchor": "top_hBN", "cam_um_per_px": 0.29, "cam_rot_deg": 0,
   "graphene": {"gds": "ingredients/Gr001a.gds", "layer": [1, 0], "fit_box": [x0, y0, x1, y1],
-               "presses": ["13:36:01", "13:46:30", "14:00:14"],
+               "presses": ["<hh:mm:ss>", "<hh:mm:ss>", "<hh:mm:ss>"],
                "dots": [[[x, y], [x, y]], [[x, y], [x, y]], [[x, y], [x, y]]]},
-  "check": {"graphite": "15:05:12"}}
+  "check": {"graphite": "<hh:mm:ss>"}}
 - presses: one time per piece, in pickup order, near the deepest point (the narration's times will do).
 - dots: per press, the approximate camera px of each cut's end dot in that press's pre-press frame,
   same cut order in every press (--list writes the pre-press frames to work/prepare/ to read them from).
@@ -372,7 +372,10 @@ def main():
             M_prev = pr["M"]
         pre1 = read(prs[0]["pre"])
         s_cam = np.hypot(*prs[0]["M"][:, 0])                               # camera px per photo px
-        s_cat = 1.0 / (CATALOG_UM_PER_PX * (1.0 / s_cam))                  # camera px per catalog um
+        # camera px per catalog um: the catalog outlines are in nominal um (catalog px x CATALOG_UM_PER_PX) and the
+        # catalog pictures come from the same 50x camera as the full-stack photo (1 catalog px = 1 photo px),
+        # so the measured photo um/px must not be used here
+        s_cat = 1.0 / (CATALOG_UM_PER_PX * (1.0 / s_cam))
         S = gds_outline(p.path(g["gds"]), tuple(g.get("layer", [1, 0])))
         mask, valid = dark_mask(pre1, g["fit_box"])
         F, f_iou = fit_outline(S, mask, valid, s_cat)
@@ -409,12 +412,12 @@ def main():
         if f_iou < 0.6:
             print("WARNING: graphene outline fits poorly (IoU %.3f): check transfer_press1.png and fit_box" % f_iou)
 
-        old = p.out / "graphene.json"
+        old, plan = p.out / "graphene.json", p.out / "graphene_plan.json"
+        if old.exists() and "cell" in json.loads(old.read_text()):        # the plan's version from graphene.py
+            shutil.copyfile(old, plan)
         compare = {}
-        if old.exists():
-            prev = json.loads(old.read_text())
-            if "cell" in prev:                                             # the plan's version from graphene.py
-                shutil.copyfile(old, p.out / "graphene_plan.json")
+        if plan.exists():
+            prev = json.loads(plan.read_text())
             for k, (q, r) in enumerate(zip(prev.get("pieces_px", []), pieces), 1):
                 A, B = region(q), region(r)
                 compare["piece_%d" % k] = round(area(A & B) / max(area(A | B), 1e-9), 3)

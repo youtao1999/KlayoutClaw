@@ -52,7 +52,7 @@ if ch.count() != 1:
 _, cy1, _, cy2 = Design(a.flakes, load_params(a.params)).local_bbox(next(ch.each()))
 n_fit = int((cy2 - cy1 + a.gap) // (a.width + a.gap))                # most arms along the channel
 ns = range(n_fit, 0, -1) if a.n == "max" else [int(a.n)]
-if ns[0] * a.width + (ns[0] - 1) * a.gap > cy2 - cy1:
+if not ns or ns[0] * a.width + (ns[0] - 1) * a.gap > cy2 - cy1:
     sys.exit("the arms do not fit along the channel")
 
 

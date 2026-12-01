@@ -3,9 +3,12 @@
 Each lead on 2/0 ends at a tail t (nanodevice_electrodes).
 --layout sides (default; rule, user 2026-12-01: the pads sandwich the device from the left and the
 right instead of circling it): two columns of pads, left and right of the channel centre (GDS x).
-A tail left of the centre gets a pad in the left column, else in the right one; in each column the
-pads follow their tails' y order (so tentacles do not cross), --gap apart, the column centred on
-the channel centre's y. The pads' inner edges are at x = centre -/+ r; each pad runs outward along x.
+The tails are grouped by the strip-frame tail column they belong to (sign of their local x' from the
+channel centre); the group with the smaller mean GDS x gets the left pad column, the other the right
+one (user, 2026-12-01: the leads use the strip frame, for connecting the Hall bar; the pads the
+chip's absolute frame, for wire bonding). In each column the pads follow their tails' GDS y order
+(so tentacles do not cross), --gap apart, the column centred on the channel centre's y. The pads'
+inner edges are at x = centre -/+ r; each pad runs outward along x.
 --layout ring: u = unit(t − channel centre); the pad's inner edge is centred at m = centre + u·r and
 the pad runs outward along the axis nearest u.
 - tentacle: trapezoid with both parallel sides across the pad's axis: --base wide on the pad's inner
@@ -72,8 +75,12 @@ tails = [list(p.each_point())[-1] for p in paths]
 rt = max(t.distance(cc) for t in tails)
 pitch = a.size + a.gap
 column = {}                                                      # sides: tail index -> (side, y of the pad centre)
-for side in (-1, 1):
-    mine = sorted((i for i, t in enumerate(tails) if (t.x < cc.x) == (side < 0)), key=lambda i: -tails[i].y)
+mean_x = lambda g: sum(tails[i].x for i in g) / len(g)
+groups = [g for g in ([i for i, t in enumerate(tails) if ((D.Ti * t).x < (cx1 + cx2) / 2) == w] for w in (True, False)) if g]
+groups.sort(key=mean_x)
+sides = (-1, 1) if len(groups) == 2 else (-1 if mean_x(groups[0]) < cc.x else 1,)
+for side, g in zip(sides, groups):
+    mine = sorted(g, key=lambda i: -tails[i].y)
     for k, i in enumerate(mine):
         column[i] = (side, cc.y + (len(mine) - 1) * pitch / 2 - k * pitch)
 
