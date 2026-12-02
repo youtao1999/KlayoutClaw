@@ -15,7 +15,7 @@ import sys
 import cv2
 import numpy as np
 
-from prep_lib import ROOT, TRACE_NAMES, Prep, args, contours, record, source_mask, warp
+from prep_lib import ROOT, TRACE_NAMES, Prep, args, contours, flake_contours, record
 
 # template layers that would collide with a flake layer or a design layer of the six-piece chain move to 100 + n
 REMAP = ",".join("%d:%d" % (n, 100 + n) for n in (2, 4, 5, 7, 10, 11, 12, 13, 14, 16))
@@ -28,12 +28,7 @@ mats, layer_map, areas = {}, {}, {}
 for role in p.c["flakes"]:
     if role not in TRACE_NAMES:
         sys.exit("unknown flake role %s (one of %s)" % (role, ", ".join(TRACE_NAMES)))
-    f = p.load(role)
-    if "polygon_px" in f:
-        mats[role] = [{"contour_px": f["polygon_px"]}]
-    else:
-        m = warp(source_mask(p, p.c["flakes"][role], (H, W)), f["best"]["M"], (H, W))
-        mats[role] = [{"contour_px": c} for c in contours(m)]
+    mats[role] = [{"contour_px": c} for c in flake_contours(p, role, (H, W))]
 g = p.load("graphene")
 union = np.zeros((H, W), np.uint8)
 for k, q in enumerate(g["pieces_px"], 1):

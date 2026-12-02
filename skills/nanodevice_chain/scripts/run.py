@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 
 SKILLS = Path(__file__).resolve().parents[2]
-PREPARE = ["prepare/align", "prepare/fit", "prepare/graphene", "prepare/prepared"]
+PREPARE = ["prepare/align", "prepare/fit", "prepare/graphene", "prepare/transfer", "prepare/prepared"]
 DESIGN = [("topgate", ["flakes", "channel", "place"]), ("contacts", ["checker", "mask", "contacts"]),
           ("electrodes", ["electrodes"]), ("pads", ["pads"]), ("fingers", ["fingers"])]
 STEPS = list(PREPARE)

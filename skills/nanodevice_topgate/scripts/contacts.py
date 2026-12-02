@@ -1,7 +1,8 @@
 """Top gate, part 3: the top-gate contacts. Each contact is a --size square (local strip frame)
 that lies completely inside top hBN minus graphene (union of the graphene pieces), and on the top
-graphite, since the top gate is etched from it, and outside the arm corridors (tg_lib.arm_keepout),
-so each arm keeps room for its own electrode. One contact per allowed area, largest areas
+graphite, since the top gate is etched from it, outside the arm corridors (tg_lib.arm_keepout),
+so each arm keeps room for its own electrode, and off the bottom graphite (its lead may not touch
+the bottom graphite: nanodevice_electrodes check 5). One contact per allowed area, largest areas
 first, up to --n; inside an area the square sits as close to the top gate (channel + arms) as
 it can.
 
@@ -49,7 +50,7 @@ gate = (ch + arms).merged()
 if gate.count() != 1:
     sys.exit("channel + arms is not one polygon")
 allowed = (((R(spec(lm["top_hbn"])) - graphene) & R(spec(lm["top_graphite"])))
-           - arm_keepout(D, ch, arms, a.clearance, a.escape)).merged()
+           - arm_keepout(D, ch, arms, a.clearance, a.escape) - D.R("graphite")).merged()
 allowed = allowed.sized(-D.um(a.margin) - 5)     # +5 dbu: edges shared with rotated sets round across
 gx1, gy1, gx2, gy2 = D.local_bbox(next(gate.each()))
 
@@ -81,7 +82,7 @@ for z in zones:
         contacts += D.box(x - h, y - h, x + h, y + h)
         rows.append((x, y, d))
 if len(rows) < a.n:
-    sys.exit("only %d of %d contacts fit in top hBN - graphene on the top graphite, outside the arm corridors" % (len(rows), a.n))
+    sys.exit("only %d of %d contacts fit in top hBN - graphene on the top graphite, outside the arm corridors and off the bottom graphite" % (len(rows), a.n))
 assert (contacts - allowed).is_empty() and (contacts & graphene).is_empty()
 
 write_layer(a.writes, a.layer, contacts, D.dbu)

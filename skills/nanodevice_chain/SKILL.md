@@ -23,7 +23,7 @@ Status: in development (2026-11-19). Ran end to end on one real device.
 ```
 
 Flakes shift during stacking, so the plan only gives each flake's outline and the graphene (invisible
-in every photo); every visible flake is refitted to the photo. Read the device's deviation note
+in every photo; from the transfer recording when there is one); every visible flake is refitted to the photo. Read the device's deviation note
 first (what happened during stacking, how it differs from the plan) and set `prepare` accordingly.
 
 ## Run
@@ -34,7 +34,8 @@ python3 .../run.py --params ... --list              # the steps
 python3 .../run.py --params ... --from topgate/place # resume after fixing params
 ```
 
-The steps, in order: `prepare/align, fit, graphene, prepared`; `topgate/flakes, channel, place`;
+The steps, in order: `prepare/align, fit, graphene, transfer, prepared` (`transfer` is skipped without
+`prepare.transfer`); `topgate/flakes, channel, place`;
 `contacts/checker, mask, contacts`; `electrodes/electrodes`; `pads/pads`; `fingers/fingers`;
 after each skill the checks of it and of every earlier skill; then `finalcheck/check` and
 `finalcheck/export`. Each step is the skill's own script; see that skill's SKILL.md for its rules.

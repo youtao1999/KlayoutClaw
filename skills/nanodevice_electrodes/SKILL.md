@@ -1,6 +1,6 @@
 ---
 name: nanodevice_electrodes
-description: Write the electrode layer (2/0, fine metal, small beam current) of a six-piece dual-gated graphene device after nanodevice_topgate and nanodevice_contacts. Paths from the arm heads (in active region ∩ contacts), the top-gate contacts and the exposed bottom graphite (two back-gate leads) out to tails on a ring around the stack, where nanodevice_pads puts the big pads (2/1); none touch each other, only the back-gate leads touch the bottom graphite.
+description: Write the electrode layer (2/0, fine metal, small beam current) of a six-piece dual-gated graphene device after nanodevice_topgate and nanodevice_contacts. Paths from the arm heads (in active region ∩ contacts), the top-gate contacts and the exposed bottom graphite (two back-gate leads) out to tails in two columns left and right of the stack, where nanodevice_pads puts the big pads (2/1); none touch each other, only the back-gate leads touch the bottom graphite.
 ---
 
 # nanodevice_electrodes -- fine metal leads of a six-piece stack
@@ -43,9 +43,14 @@ Writes only 2/0; `electrodes.py` clears 2/0 first, so rerunning is safe, but the
 Layers: T = top gate 5/0-5/3, A = active region 11/4, C = contacts 4/0,
 top-gate contacts 5/2, BG = bottom graphite 13/0, leads 2/0.
 
-- each electrode (lead) L runs from its head outward to its tail; tails are evenly spaced on
-  a circle around the channel centre, one per lead, as small as the flakes allow: the
-  flakes' farthest bounding-box corner + 30 um. User (2026-11-17): the electrodes are thin,
+- each electrode (lead) L runs from its head outward to its tail; tails sit in two columns
+  left and right of the channel centre in the strip frame (x' = ∓ radius; the pads sandwich the
+  device, user 2026-12-01). Frames (user, 2026-12-01): "electrodes should use the strip frame and
+  the pads should use the absolute frame of the chip: the former is for connecting the hallbar
+  whereas the latter is for wirebonding." nanodevice_pads sends each whole tail column to one of
+  two opposite pad groups along the chip axis nearest x' (left/right columns, or rows below/above
+  for a near-horizontal strip: the wire-bonding chip holder has pins on two sides only). Tails sit as
+  close as the flakes allow: the flakes' farthest bounding-box corner + 30 um. User (2026-11-17): the electrodes are thin,
   dirt on them can break the contact, so they must not be long; the big pads' tentacles
   reach in to the tails.
 - P = T ∪ BG: the top gate and the bottom graphite, the parts of the stack a lead may meet
@@ -108,13 +113,18 @@ Arm lead, local frame:
   and runs out over the arm tip (long enough: the topgate skill runs arms to the
   active-region edge), so L ∩ P lies in A ∩ C;
 - stub: straight out along x' until `--clear` 1 um past the rest of the top gate on that
-  side (the top-gate contacts reach furthest);
+  side (the top-gate contacts reach furthest); fan-out: working from the outermost arm
+  inward (separately for leads going up and down), a stub runs on in 0.25 um steps until its
+  lead keeps `--spacing` from the leads already placed (steep leads to far tails otherwise
+  meet just past the stubs);
 - then straight to its tail.
-- Tails: n = number of leads, evenly spaced on a circle around the channel centre (first
-  at angle 0, local frame) of radius `--tail-radius auto` = farthest corner of the flakes'
-  bounding box + `--tail-margin` 30 um (or a number in um). Per side, the arms take the tails
-  whose direction is nearest the side's direction, matched in y' order so leads do not
-  cross.
+- Tails (`--tails sides`, default): two columns at x' = ∓`--tail-radius` (auto = farthest
+  corner of the flakes' bounding box + `--tail-margin` 30 um), `--tail-pitch` 30 um apart
+  along y' (pad tentacle tip 4 + gap 20, + 6 so slanted tentacles keep the gap), centred on
+  the channel centre; each column holds the larger side's arm count plus one per terminal
+  lead. `--tails ring`: n = number of leads (or `--tail-slots`), evenly spaced on a circle of
+  that radius (first at angle 0, local frame). Per side, the arms take the tails whose
+  direction is nearest the side's direction, matched in y' order so leads do not cross.
 - `--width` 0.8 um.
 
 Top-gate lead: head at the centre of the island; stub along an axis, `--clear` past the
@@ -126,7 +136,8 @@ pieces with width − 0.1 um at least `--min-width` 0.3 um count, thinner sliver
 back-gate terminals. Back-gate lead width: min(0.8, piece width − 0.1) um.
 Fewer usable pieces than leads: the script stops (two heads on one piece not implemented yet).
 Every terminal lead (top-gate and back-gate) tries the four stub axes nearest the tail first
-and takes the first whose lead meets the stack (T ∪ BG) only on its terminal.
+and takes the first whose lead meets the stack (T ∪ BG) only on its terminal, and (check 5)
+does not touch the bottom graphite at all (top gate) or only inside X (back gate).
 Tails of the terminal leads: every assignment of the free tails is tried, and the shortest
 one wins where every lead meets the stack only on its terminal and all leads stay `--spacing`
 (0.5 um) apart. (A greedy nearest-tail choice can leave a later terminal only tails behind the

@@ -2,8 +2,11 @@
 out to its tail. No lead touches another; only the back-gate leads touch the bottom graphite,
 and only inside the exposed bottom graphite X.
 
-Tails: one per lead, evenly spaced on a circle of radius --tail-radius around the channel centre
-(local frame, first at angle 0). Default: as small as possible, the farthest corner of the flakes'
+Tails (--tails sides, default; with the pads' left/right columns, user 2026-12-01): two columns at
+x' = -/+ --tail-radius from the channel centre (local frame), --tail-pitch apart along y' and centred
+on it; each column holds the arms of the larger side plus one per top-gate and back-gate lead, so
+those leads can take either side. --tails ring: one per lead (or --tail-slots), evenly spaced on a
+circle of radius --tail-radius around the channel centre (first at angle 0). Default: as small as possible, the farthest corner of the flakes'
 bounding box plus --tail-margin, so the fine leads are short (user, 2026-11-17: thin leads are
 fragile, dirt can break them; keep them short). The big pads (nanodevice_pads, 2/1) reach the
 tails with trapezoidal tentacles.
@@ -29,8 +32,8 @@ BBN) (kept under PMMA by the 7/0 mask), one lead per piece. A piece's width is 2
 erodes to before vanishing (tg_lib.erode); only pieces with width − 0.1 >= --min-width count,
 thinner slivers are not terminals. Width: min(--width, piece width - 0.1).
 
-Usage: python electrodes.py --flakes prepared.gds --params params.json --writes result.gds
-                            [--width 0.8] [--inset 0.05] [--clear 1] [--tail-radius auto|<um>] [--tail-margin 30] [--bg-leads 2] [--min-width 0.3] [--layer 2/0]
+Usage: python electrodes.py --flakes prepared.gds --params params.json --writes result.gds [--tails sides|ring]
+                            [--tail-pitch 30] [--width 0.8] [--inset 0.05] [--clear 1] [--tail-radius auto|<um>] [--tail-margin 30] [--bg-leads 2] [--min-width 0.3] [--layer 2/0]
 """
 import argparse
 import itertools
@@ -50,9 +53,11 @@ ap.add_argument("--writes", required=True)
 ap.add_argument("--width", type=float, default=0.8, help="um, lead width (slightly below the arm width)")
 ap.add_argument("--inset", type=float, default=0.05, help="um, head start inside the contact's inner edge")
 ap.add_argument("--clear", type=float, default=1.0, help="um, stub runs this far past the top gate on its side")
+ap.add_argument("--tails", choices=("sides", "ring"), default="sides", help="tails in a left and a right column (default) or on a circle")
+ap.add_argument("--tail-pitch", type=float, default=30.0, help="um between neighbouring tails in a column (pads: tentacle tip 4 + gap 20, + 6 so slanted tentacles keep the gap)")
 ap.add_argument("--tail-slots", type=int, default=0, help="tail positions on the circle (default 0: one per lead); more give the top-gate and back-gate leads a choice")
 ap.add_argument("--spacing", type=float, default=0.5, help="um kept between leads when choosing the terminal leads' tails (as check.py)")
-ap.add_argument("--tail-radius", default="auto", help="um, circle of the lead tails around the channel centre, or auto")
+ap.add_argument("--tail-radius", default="auto", help="um, tail columns at x' = -/+ this from the channel centre (ring: circle radius), or auto")
 ap.add_argument("--tail-margin", type=float, default=30.0, help="um past the flakes' farthest bounding-box corner (auto radius)")
 ap.add_argument("--bg-leads", type=int, default=2, help="back-gate leads (user: the back gate has two)")
 ap.add_argument("--min-width", type=float, default=0.3, help="um, narrowest writable lead; thinner pieces of X are not terminals")
@@ -83,12 +88,20 @@ if a.tail_radius == "auto":
     rad = max((D.Ti * p).distance(cc) for p in (b.p1, b.p2, db.DPoint(b.left, b.top), db.DPoint(b.right, b.bottom))) + a.tail_margin
 else:
     rad = float(a.tail_radius)
-print("tails on a %.1f um circle around the channel centre" % rad)
-slots = max(n, a.tail_slots)
-free_tails = [cc + db.DVector(math.cos(2 * math.pi * k / slots), math.sin(2 * math.pi * k / slots)) * rad for k in range(slots)]
+print(("tails in two columns at x' = -/+%.1f um, %.1f um apart" % (rad, a.tail_pitch)) if a.tails == "sides"
+      else ("tails on a %.1f um circle around the channel centre" % rad))
+if a.tails == "sides":
+    per = max(sum(1 for p in loc(arms - ch) if side_of(p.bbox()) == w) for w in (True, False)) + n - (arms - ch).count()
+    per = max(per, (a.tail_slots + 1) // 2)
+    slots = 2 * per
+    free_tails = [cc + db.DVector(sx * rad, (k - (per - 1) / 2) * a.tail_pitch) for sx in (-1, 1) for k in range(per)]
+else:
+    slots = max(n, a.tail_slots)
+    free_tails = [cc + db.DVector(math.cos(2 * math.pi * k / slots), math.sin(2 * math.pi * k / slots)) * rad for k in range(slots)]
 ang = lambda p: math.atan2(p.y - cc.y, p.x - cc.x)
 
 
+reg = lambda dp: db.Region((D.T * dp).to_itype(dbu).polygon())
 leads = []
 for west in (True, False):
     side = sorted((p.bbox() for p in loc(arms - ch) if side_of(p.bbox()) == west), key=lambda b: b.center().y)
@@ -106,14 +119,31 @@ for west in (True, False):
     for p in mine:
         free_tails.remove(p)
     mine.sort(key=lambda p: p.y)                                     # arms and tails in the same y' order
-    for b, end in zip(side, mine):
-        yc = b.center().y
-        s = db.DPoint(xs, yc)
-        leads.append(db.DPath([db.DPoint(x0, yc), s, end], a.width))
-        print("%s arm y' %.2f: head x' %.2f, stub to x' %.2f, tail (%.1f, %.1f), length %.1f um"
-              % ("west" if west else "east", yc, x0, xs, end.x, end.y, abs(xs - x0) + s.distance(end)))
+    # fan-out: leads whose tails lie far up (down) leave the stubs steeply; working from the outermost
+    # arm inward, each stub runs on in 0.25 um steps until its lead keeps --spacing from those placed
+    pairs = list(zip(side, mine))
+    ups = sorted((q for q in pairs if q[1].y >= q[0].center().y), key=lambda q: -q[0].center().y)
+    downs = sorted((q for q in pairs if q[1].y < q[0].center().y), key=lambda q: q[0].center().y)
+    sx = -1 if west else 1
+    for group in (ups, downs):
+        placed = []
+        for b, end in group:
+            yc = b.center().y
+            for k in range(400):
+                s = db.DPoint(xs + sx * 0.25 * k, yc)
+                dp = db.DPath([db.DPoint(x0, yc), s, end], a.width)
+                if all((reg(dp).sized(D.um(a.spacing)) & o).is_empty() for o in placed):
+                    break
+            else:
+                sys.exit("%s arm y' %.2f: no stub up to 100 um keeps its lead %.2f um from the others"
+                         % ("west" if west else "east", yc, a.spacing))
+            placed.append(reg(dp))
+            leads.append(dp)
+            print("%s arm y' %.2f: head x' %.2f, stub to x' %.2f, tail (%.1f, %.1f), length %.1f um"
+                  % ("west" if west else "east", yc, x0, s.x, end.x, end.y, abs(s.x - x0) + s.distance(end)))
 
-stack = (T + D.R("graphite")).merged()                           # a lead may meet these only on its terminal
+BGR = D.R("graphite")
+stack = (T + BGR).merged()                                       # a lead may meet these only on its terminal
 
 
 def deepest(poly):
@@ -140,12 +170,13 @@ def route(poly, end, bg):
     stubs.sort(key=lambda s: -(s - c).sprod(d) / (s - c).length())   # axis nearest the tail first
     for s in stubs:
         dp = db.DPath([c, s, end], w)
-        if ((reg(dp) & stack) - ok).is_empty():
+        r = reg(dp)
+        on_bg = r & BGR
+        if ((r & stack) - ok).is_empty() and (on_bg - X if bg else on_bg).is_empty():     # check.py rule 5
             return dp, s
     return None
 
 
-reg = lambda dp: db.Region((D.T * dp).to_itype(dbu).polygon())
 plen = lambda dp: sum(p.distance(q) for p, q in zip(list(dp.each_point())[:-1], list(dp.each_point())[1:]))
 
 # terminal leads: the top-gate contacts, then the back gate (from the exposed bottom graphite X =
@@ -198,6 +229,6 @@ opt = db.SaveLayoutOptions()
 opt.format = "GDS2"
 ly.write(a.writes + ".part", opt)
 os.replace(a.writes + ".part", a.writes)
-record(a.params, "electrodes/electrodes", tail_radius=round(rad, 3), tail_slots=slots,
+record(a.params, "electrodes/electrodes", tails=a.tails, tail_radius=round(rad, 3), tail_slots=slots,
        leads=[{"path": [[round(p.x, 3), round(p.y, 3)] for p in dp.each_point()], "width": dp.width} for dp in leads])
 print("%d leads -> %s" % (len(leads), a.layer))

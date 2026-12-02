@@ -20,10 +20,12 @@ from tg_lib import record  # noqa: E402,F401
 TRACE_NAMES = ("top_top_hBN", "top_graphite", "top_hBN", "bottom_hBN", "graphite")   # make_prepared.py material keys
 
 
-def args(doc):
-    ap = argparse.ArgumentParser(description=doc)
+def args(doc, extra=()):
+    ap = argparse.ArgumentParser(description=doc, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--params", required=True, help="<device>/klayoutclaw/data/params.json")
     ap.add_argument("--device", help="device folder (default: two levels above params.json's folder)")
+    for name, kw in extra:
+        ap.add_argument(name, **kw)
     return ap.parse_args()
 
 
@@ -100,3 +102,11 @@ def fit(dt, mask, region, scale=1.0, rot_range=None):
 def contours(mask, eps=1.5, min_area=400):
     cs, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
     return [cv2.approxPolyDP(c, eps, True).reshape(-1, 2).astype(float).tolist() for c in cs if cv2.contourArea(c) > min_area]
+
+
+def flake_contours(prep, role, shape_hw):
+    """A placed flake's outline(s) in photo px, from fit.py's result (or its polygon_px)."""
+    f = prep.load(role)
+    if "polygon_px" in f:
+        return [f["polygon_px"]]
+    return contours(warp(source_mask(prep, prep.c["flakes"][role], shape_hw), f["best"]["M"], shape_hw))

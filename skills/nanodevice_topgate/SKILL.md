@@ -51,7 +51,7 @@ user gives, in the user's terms, and use these terms in code, output and replies
 | channel | rectangular bar along the bottom graphite, narrower than it | 5/0 |
 | arms | bars from the channel across and past the bottom-graphite edge; the user sets their number, width and the gap between them | 5/1 |
 | overlap | how far an arm reaches into the channel | default 0.5 um |
-| overshoot | how far an arm reaches past the bottom-graphite edge. Default: as far as the active region allows (0.1 um inside its edge), so the arm tip leaves room for the electrode head (user, 2026-11-17: make the arms longer for head room; was 0.5 um) | `arms.py --overshoot max` |
+| overshoot | how far an arm reaches past the bottom-graphite edge. Default: as far as the active region and the top graphite allow (0.1 um inside both), so the arm tip leaves room for the electrode head (user, 2026-11-17: make the arms longer for head room; was 0.5 um) | `arms.py --overshoot max` |
 | top-gate contacts | little islands of the top gate where it is contacted; completely inside top hBN minus graphene (so outside the active region) | 5/2 |
 | shift | how far the arm group is moved along the channel from centred (+ = towards gate_end); a free parameter to free room for the top-gate electrodes | `arms.py --shift` |
 | top-gate electrodes | top-graphite bars joining each top-gate contact to the channel: they come out of the channel (not an arm), stay clear of the arms (each arm later gets its own electrode), and run only where top hBN separates them from the graphene. Part of the top gate, etched with it. Not the same as "electrode" (2/0 metal) | 5/3 |
@@ -62,7 +62,7 @@ user gives, in the user's terms, and use these terms in code, output and replies
 Defaults confirmed by the user (2026-11-17): `--n` counts arms per side; contacts must
 also lie on the top graphite; arm corridors (escape 50 um, clearance 0.3 um); electrode
 width 0.5 um; routing grid 0.05 um with a 1 um penalty per corner; check 4 read as "the
-top gate is one connected polygon"; 2 top-gate contacts; placement rule: largest contact size with a passing shift run of at least 0.05 um, shift in its middle.
+top gate is one connected polygon"; 2 top-gate contacts; placement rule: largest contact size with a passing shift run of at least 0.05 um, the tested shift nearest its middle.
 
 ## Scope
 
@@ -95,7 +95,7 @@ All in the device folder's `klayoutclaw/`:
 - `result.gds`: the design file, started by the first step as a copy of prepared.gds; every later step
   adds its layers. It holds everything (template, flakes, design). The stack plan `design.gds` is never
   written. `writes.gds` (only the EBL layers) is exported from it by `nanodevice_finalcheck/export.py`.
-- From the user: arms per side, arm width, gap between arms.
+- From the user: arm width, gap between arms; arms per side is `max` unless the user names a number.
 
 Python: on Linux plain `python3` (`docs/device_skills_linux.md`); on the Mac the `instrMCPdev` conda env (`klayout` module); on macOS run shell loops under
 `bash -c` (zsh does not split variables). Scripts are in `scripts/` next to this file.
@@ -125,7 +125,7 @@ cd <device>/klayoutclaw
 P=<python>; S=<skill>/scripts; A="--flakes data/prepared.gds --params data/params.json --writes result.gds"
 $P $S/flakes.py $A                                   # 0  flakes + active region
 $P $S/channel.py $A                                  # 1  channel
-$P $S/place.py $A --n 3 --width 1 --gap 1            # 2-4 arms, contacts, electrodes + checks
+$P $S/place.py $A --n max --width 1 --gap 1          # 2-4 arms, contacts, electrodes + checks
 ```
 
 0. **Flakes and active region.** Copies the six flake layers (`top_top_hbn` 16/0,
@@ -147,11 +147,12 @@ The parts `place.py` writes, each also runnable on its own:
   wide, `--gap` apart, centred along the channel and moved by `--shift` along y'
   (+ = towards `gate_end`), opposite arms at the same y'. Each starts `--overlap`
   inside the channel and runs out past the bottom-graphite edge as far as it stays
-  `--edge-margin` 0.1 um inside the active region (`--overshoot max`, the default; a
+  `--edge-margin` 0.1 um inside the active region and the top graphite (`--overshoot max`, the default; a
   number in um gives a fixed overshoot). Stops if the arms leave the channel.
 - **Top-gate contacts** (5/2), `contacts.py --n 2 --size`. Little islands: squares
-  completely inside top hBN minus graphene, on the top graphite and outside the arm
-  corridors. One per allowed area, largest areas first, as close to the top gate as they
+  completely inside top hBN minus graphene, on the top graphite, outside the arm
+  corridors and off the bottom graphite (a lead on an island over it would fail
+  nanodevice_electrodes check 5). One per allowed area, largest areas first, as close to the top gate as they
   fit. It does not check that an electrode can reach them; the search does. Stops if
   fewer than `--n` fit.
 - **Top-gate electrodes** (5/3), `electrodes.py`. Thin bridges, one per contact, 0.5 um
@@ -165,9 +166,14 @@ The parts `place.py` writes, each also runnable on its own:
 The user fixes the rules and some numbers. The rest are free parameters; choose them
 yourself by searching them against the set rules, not by asking.
 
-- Fixed: arms per side, arm width, gap (user, per device); 2 top-gate contacts;
-  electrode width 0.5 um; overlap 0.5 um; overshoot to the active-region edge (0.1 um
-  inside); corridor clearance 0.3 um.
+- Fixed: arm width, gap (user, per device); 2 top-gate contacts;
+  electrode width 0.5 um; overlap 0.5 um; overshoot to the edge of the active region and the top
+  graphite (0.1 um inside); corridor clearance 0.3 um.
+- Arms per side: `--n max` (rule, user 2026-12-01: always use up the bottom-graphite stretch):
+  from the most that fit along the channel down, the first count with a passing design. Each count
+  is first screened at the smallest contact on a 0.1 um shift grid; usually the two top-gate
+  contacts (room on the top graphite outside graphene and the arm corridors) set the limit. A
+  number only when the user asks for one.
 - Free: arm shift, in ±(channel length − arm span)/2 with arm span =
   n·width + (n − 1)·gap; contact size, at least electrode width + 0.1 um (smaller
   contacts leave the router no start point). Later also the channel placement itself.
@@ -179,11 +185,14 @@ top graphite stops at one end of the channel, that end is closed and the electro
 use a side.
 
 Choice rule (user, 2026-11-17): take the largest contact size whose longest unbroken run
-of passing shifts is at least 0.05 um wide, and the shift in the middle of that run. A
+of passing shifts is at least 0.05 um wide, and the tested passing shift nearest the middle of that run (a shift between two tested ones can still fail). A
 size that passes only in a narrower run is on a knife edge and is skipped. `place.py`
 does this: sizes from 1.0 um down in 0.05 um steps; shifts on a 0.05 um grid, refined to
 0.01 um at the ends of each passing run; each candidate runs arms, contacts, electrodes and
-check on a temporary copy. Report its table and the choice.
+check on a temporary copy, then nanodevice_contacts (checker, mask, contacts, check) and
+nanodevice_electrodes (electrodes, check), so a passing candidate passes up to the electrodes
+(a top gate that passes its own checks can still leave an arm without head room or a lead
+without a route). Report its table and the choice.
 
 A worked example on a real device is kept with the device data, not in this repo.
 
