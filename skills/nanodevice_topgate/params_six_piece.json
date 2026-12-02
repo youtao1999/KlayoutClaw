@@ -55,7 +55,8 @@
  "args": {
   "_note": "Per-script defaults, keyed '<skill>/<script>' with argument names (n, tail_slots, ...); the command line still wins. Any argument of a script may go in its block. Check scripts read their writer's block. Effective arguments and choices are written to record.json next to this file.",
   "topgate/place": {
-   "n": 3,
+   "n": "max",
+   "_note": "n max: always use up the bottom-graphite stretch (user rule 2026-12-01); a number only when the user names one",
    "width": 1.0,
    "gap": 1.0
   },
