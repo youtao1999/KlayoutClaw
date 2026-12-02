@@ -1,7 +1,7 @@
 """Deliverables of a finished six-piece design, in <device>/klayoutclaw/ (the folder above data/):
   result.lyp    layer names for result.gds, the design file the skills built (template, the flakes as they
-                landed, every design layer). result.gds + result.lyp are the only design deliverable: they
-                review and go to the EBL (write layers 7/0, 4/0, 4/1 if any, 2/0, 2/1); no separate
+                landed, every design layer). result.gds + result.lyp are the only design deliverable: they are
+                reviewed and go to the EBL (write layers 7/0, 4/0, 4/1 if any, 2/0, 2/1); no separate
                 writes.gds (user, 2026-12-02). The stack plan (design.gds) is never written.
   <photo>.lyimg the full-stack photo placed by the marker alignment (data/gds_warp_px.npy), when present.
 Exports only a design whose final check passed on the current result.gds and prepared.gds (data/record.json,
