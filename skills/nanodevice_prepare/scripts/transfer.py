@@ -34,7 +34,6 @@ data/prepare/transfer.json and work/prepare/transfer_*.png.
 import csv
 import itertools
 import json
-import os
 import re
 import shutil
 import sys

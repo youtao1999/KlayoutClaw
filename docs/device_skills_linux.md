@@ -21,7 +21,7 @@ P=<device>/klayoutclaw/data/params.json
 python3 <KlayoutClaw>/skills/nanodevice_chain/scripts/run.py --params $P
 ```
 
-Unit tests: `python3 -m pytest tests/test_tg_lib_*.py tests/test_prepare_fit.py` (pytest may need a
+Unit tests: `python3 -m pytest tests/test_tg_lib_*.py tests/test_prepare_*.py` (pytest may need a
 user install: `pip install --user pytest`, or `--target <dir>` plus `PYTHONPATH` on a system Python
 that refuses user installs).
 

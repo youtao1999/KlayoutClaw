@@ -57,7 +57,7 @@ ap.add_argument("--tails", choices=("sides", "ring"), default="sides", help="tai
 ap.add_argument("--tail-pitch", type=float, default=30.0, help="um between neighbouring tails in a column (pads: tentacle tip 4 + gap 20, + 6 so slanted tentacles keep the gap)")
 ap.add_argument("--tail-slots", type=int, default=0, help="tail positions on the circle (default 0: one per lead); more give the top-gate and back-gate leads a choice")
 ap.add_argument("--spacing", type=float, default=0.5, help="um kept between leads when choosing the terminal leads' tails (as check.py)")
-ap.add_argument("--tail-radius", default="auto", help="um, circle of the lead tails around the channel centre, or auto")
+ap.add_argument("--tail-radius", default="auto", help="um, tail columns at x' = -/+ this from the channel centre (ring: circle radius), or auto")
 ap.add_argument("--tail-margin", type=float, default=30.0, help="um past the flakes' farthest bounding-box corner (auto radius)")
 ap.add_argument("--bg-leads", type=int, default=2, help="back-gate leads (user: the back gate has two)")
 ap.add_argument("--min-width", type=float, default=0.3, help="um, narrowest writable lead; thinner pieces of X are not terminals")
