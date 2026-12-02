@@ -156,6 +156,7 @@ for pad, tent in ps:
     sh.insert(tent.to_itype(dbu))
 opt = db.SaveLayoutOptions()
 opt.format = "GDS2"
+opt.gds2_max_vertex_count = 4000  # every GDS record < 32 kB: result.gds goes to the EBL software
 ly.write(a.writes + ".part", opt)
 os.replace(a.writes + ".part", a.writes)
 for t, (pad, tent) in zip(tails, ps):

@@ -1,8 +1,8 @@
 """Deliverables of a finished six-piece design, in <device>/klayoutclaw/ (the folder above data/):
-  writes.gds    only the EBL write layers (7/0 top-gate etch mask, 4/0 contacts, 4/1 etch checker if any,
-                2/0 electrodes, 2/1 big pads), taken from result.gds: the file sent to the EBL. + writes.lyp
   result.lyp    layer names for result.gds, the design file the skills built (template, the flakes as they
-                landed, every design layer). The stack plan (design.gds) is never written.
+                landed, every design layer). result.gds + result.lyp are the only design deliverable: they
+                review and go to the EBL (write layers 7/0, 4/0, 4/1 if any, 2/0, 2/1); no separate
+                writes.gds (user, 2026-12-02). The stack plan (design.gds) is never written.
   <photo>.lyimg the full-stack photo placed by the marker alignment (data/gds_warp_px.npy), when present.
 Exports only a design whose final check passed on the current result.gds and prepared.gds (data/record.json,
 finalcheck/check, with their sha256); --force overrides.
@@ -54,14 +54,6 @@ dlay = {(des.get_info(i).layer, des.get_info(i).datatype): i for i in des.layer_
 P = json.load(open(a.params))
 
 
-def write(ly, path):
-    opt = db.SaveLayoutOptions()
-    opt.format = "GDS2"
-    opt.gds2_max_vertex_count = 4000              # every GDS record < 32 kB (other readers / EBL software)
-    ly.write(path + ".part", opt)
-    os.replace(path + ".part", path)
-
-
 def lyp(path, specs):
     xs = ['<?xml version="1.0" encoding="utf-8"?>', "<layer-properties>"]
     for k, (l, d) in enumerate(specs):
@@ -73,23 +65,10 @@ def lyp(path, specs):
         f.write("\n".join(xs + ["</layer-properties>"]) + "\n")
 
 
-if os.path.abspath(a.writes) == os.path.abspath(os.path.join(out, "writes.gds")):
-    sys.exit("--writes is the design file the skills built (result.gds), not writes.gds")
-
-# writes.gds: the EBL layers only
-w = db.Layout()
-w.dbu = des.dbu
-wtop = w.create_cell("TOP")
-ebl = [(7, 0), (4, 0), (4, 1), (2, 0), (2, 1)]
-for k in ebl:
-    if k in dlay:
-        wtop.shapes(w.layer(*k)).insert(dtop.shapes(dlay[k]))
+ebl = [(7, 0), (4, 0), (4, 1), (2, 0), (2, 1)]   # EBL write layers, written from result.gds itself
 missing = [k for k in ebl if k not in dlay and k != (4, 1)]   # 4/1 (etch checker) is optional
 if missing:
     sys.exit("design file lacks EBL layer(s) %s" % ", ".join("%d/%d" % k for k in missing))
-write(w, os.path.join(out, "writes.gds"))
-lyp(os.path.join(out, "writes.lyp"), [k for k in ebl if k in dlay])
-
 lyp(os.path.join(out, "result.lyp"), sorted(dlay))
 
 # photo overlay, placed by the marker alignment (pixel (col, row) centre -> KLayout image coordinates)
@@ -114,7 +93,7 @@ if photo and os.path.exists(warp):
         q = M @ np.array([col, row, 1.0])
         assert abs(p.x - q[0]) < 1e-6 and abs(p.y - q[1]) < 1e-6, ("lyimg placement mismatch", p, q)
 
-record(a.params, "finalcheck/export", writes_layers=["%d/%d" % k for k in ebl if k in dlay],
+record(a.params, "finalcheck/export", ebl_layers=["%d/%d" % k for k in ebl if k in dlay],
        image=img_out and os.path.basename(img_out))
-print("writes.gds: %s (from %s); %s" % (", ".join("%d/%d" % k for k in ebl if k in dlay), os.path.basename(a.writes),
+print("result.gds + result.lyp; EBL layers %s (in %s); %s" % (", ".join("%d/%d" % k for k in ebl if k in dlay), os.path.basename(a.writes),
       ("photo overlay " + os.path.basename(img_out)) if img_out else "no photo overlay (no prepare.photo or alignment)"))

@@ -227,6 +227,7 @@ for dp in leads:
     sh.insert((D.T * dp).to_itype(dbu))
 opt = db.SaveLayoutOptions()
 opt.format = "GDS2"
+opt.gds2_max_vertex_count = 4000  # every GDS record < 32 kB: result.gds goes to the EBL software
 ly.write(a.writes + ".part", opt)
 os.replace(a.writes + ".part", a.writes)
 record(a.params, "electrodes/electrodes", tails=a.tails, tail_radius=round(rad, 3), tail_slots=slots,

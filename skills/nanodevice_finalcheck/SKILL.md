@@ -1,6 +1,6 @@
 ---
 name: nanodevice_finalcheck
-description: "Final electrical check of a finished six-piece dual-gated graphene device design (after nanodevice_topgate, _contacts, _electrodes, _pads, _fingers), then export of writes.gds (EBL layers only) from result.gds. Pure set arithmetic on the pieces left after both etches, each device joined with its electrodes: top gate, graphene and back gate must not be shorted together, and no two electrodes may be shorted."
+description: "Final electrical check of a finished six-piece dual-gated graphene device design (after nanodevice_topgate, _contacts, _electrodes, _pads, _fingers), then export of the deliverables (result.lyp layer names and the photo overlay for result.gds, the one design file that is reviewed and sent to the EBL). Pure set arithmetic on the pieces left after both etches, each device joined with its electrodes: top gate, graphene and back gate must not be shorted together, and no two electrodes may be shorted."
 ---
 
 # nanodevice_finalcheck -- shorts by set arithmetic
@@ -56,10 +56,12 @@ $P <KlayoutClaw>/skills/nanodevice_finalcheck/scripts/check.py $A
 $P <KlayoutClaw>/skills/nanodevice_finalcheck/scripts/export.py $A    # only after a PASS
 ```
 
-**Export** (`export.py`): writes the deliverables next to result.gds. `writes.gds` holds only the EBL
-write layers (7/0, 4/0, 4/1 if any, 2/0, 2/1: the file sent to the EBL) with `writes.lyp`;
-`result.lyp` names the layers of result.gds (template, the flakes where they landed, every design
-layer: the file to review); `<photo>.lyimg` is the full-stack photo placed by the marker alignment.
+**Export** (`export.py`): writes the deliverables next to result.gds. The design is delivered as
+`result.gds` + `result.lyp` only: `result.lyp` names the layers of result.gds (template, the flakes
+where they landed, every design layer); the same file is reviewed and sent to the EBL, whose write
+layers are 7/0, 4/0, 4/1 if any, 2/0, 2/1 (export checks they are there). No separate `writes.gds`
+(user, 2026-12-02: "only deliver result.gds+result.lyp"). `<photo>.lyimg` is the full-stack photo
+placed by the marker alignment.
 It refuses a design whose final check has not passed, or whose result.gds or prepared.gds changed
 since it passed (check.py records their sha256 with the verdict; `--force` overrides). The stack plan
 `design.gds` is never written.
