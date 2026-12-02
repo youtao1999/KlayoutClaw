@@ -16,8 +16,8 @@ Status: in development (2026-11-19). Ran end to end on one real device.
   data/params.json             every input of the chain (template: nanodevice_topgate/params_six_piece.json)
   data/prepared.gds            template + the flakes where they landed (nanodevice_prepare)
   data/record.json             run record: every step's arguments and choices
-  result.gds  + result.lyp     the design file: template, flakes, every design layer (review this)
-  writes.gds  + writes.lyp     only the EBL write layers, exported from result.gds (send this)
+  result.gds  + result.lyp     the design file: template, flakes, every design layer; the only design
+                               deliverable: review it and send it to the EBL (no writes.gds, 2026-12-02)
   <photo>.lyimg                the full-stack photo placed by the marker alignment
   work/                        review renders (scratch)
 ```

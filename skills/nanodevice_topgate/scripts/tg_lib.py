@@ -153,5 +153,6 @@ def write_layer(path, spec, region, dbu):
     s.insert(region)
     opt = db.SaveLayoutOptions()
     opt.format = "GDS2"
+    opt.gds2_max_vertex_count = 4000  # every GDS record < 32 kB: result.gds goes to the EBL software
     ly.write(path + ".part", opt)
     os.replace(path + ".part", path)

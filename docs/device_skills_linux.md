@@ -29,7 +29,7 @@ that refuses user installs).
 
 KLayout runs natively on Windows and macOS: open `result.gds`, load `result.lyp` (layer names), then
 File > Add Image... > `<photo>.lyimg` (the full-stack photo, placed so its markers sit on the template
-markers). `writes.gds` + `writes.lyp` is the EBL file.
+markers). The same `result.gds` + `result.lyp` is the EBL file (no separate `writes.gds`).
 
 ## MCP server (optional for these skills)
 

@@ -1,6 +1,6 @@
 ---
 name: nanodevice_topgate
-description: Write the top gate (channel, arms, top-gate contacts, top-gate electrodes) of a six-piece dual-gated graphene device (bottom graphite, bottom hBN, graphene, top hBN, top graphite, top-top hBN) into a device folder's result.gds (the design file; writes.gds is exported from it at the end), then check it. The top gate is etched from the top graphite, not evaporated, so it is built from parts that belong to different etch steps.
+description: Write the top gate (channel, arms, top-gate contacts, top-gate electrodes) of a six-piece dual-gated graphene device (bottom graphite, bottom hBN, graphene, top hBN, top graphite, top-top hBN) into a device folder's result.gds (the design file, reviewed and sent to the EBL with result.lyp), then check it. The top gate is etched from the top graphite, not evaporated, so it is built from parts that belong to different etch steps.
 ---
 
 # nanodevice_topgate -- top gate of a six-piece stack
@@ -94,7 +94,7 @@ All in the device folder's `klayoutclaw/`:
   origin at the bottom-graphite hull centroid.
 - `result.gds`: the design file, started by the first step as a copy of prepared.gds; every later step
   adds its layers. It holds everything (template, flakes, design). The stack plan `design.gds` is never
-  written. `writes.gds` (only the EBL layers) is exported from it by `nanodevice_finalcheck/export.py`.
+  written. It is the only design deliverable (with `result.lyp` from `nanodevice_finalcheck/export.py`): reviewed and sent to the EBL.
 - From the user: arm width, gap between arms; arms per side is `max` unless the user names a number.
 
 Python: on Linux plain `python3` (`docs/device_skills_linux.md`); on the Mac the `instrMCPdev` conda env (`klayout` module); on macOS run shell loops under

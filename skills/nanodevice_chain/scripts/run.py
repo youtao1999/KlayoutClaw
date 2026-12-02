@@ -4,7 +4,7 @@ earlier skill run again (each must still pass). Stops at the first failing step;
 
 Usage: python run.py --params <device>/klayoutclaw/data/params.json [--from STEP] [--list]
 Steps are named <skill>/<script>, e.g. prepare/fit, topgate/place, finalcheck/export.
-Works in <device>/klayoutclaw: data/prepared.gds (flakes), result.gds (design file), writes.gds (EBL).
+Works in <device>/klayoutclaw: data/prepared.gds (flakes), result.gds + result.lyp (design file, reviewed and sent to the EBL).
 """
 import argparse
 import subprocess
@@ -50,4 +50,4 @@ for step in STEPS[STEPS.index(a.start) if a.start else 0:]:
     if r.returncode:
         print("\n".join(out[-25:]))
         sys.exit("stopped at %s (exit %d); fix it and rerun with --from %s" % (step, r.returncode, step))
-print("done: review %s/result.gds with result.lyp and the photo overlay; send writes.gds" % work)
+print("done: review %s/result.gds with result.lyp and the photo overlay; the same file goes to the EBL" % work)
