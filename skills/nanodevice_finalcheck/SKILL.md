@@ -62,6 +62,8 @@ where they landed, every design layer); the same file is reviewed and sent to th
 layers are 7/0, 4/0, 4/1 if any, 2/0, 2/1 (export checks they are there). No separate `writes.gds`
 (user, 2026-12-02: "only deliver result.gds+result.lyp"). `<photo>.lyimg` is the full-stack photo
 placed by the marker alignment.
+If a `writes.gds` or `writes.lyp` from an earlier export is still in the folder, export warns that it is
+stale (no longer written, may not match result.gds) and leaves it for you to delete by hand.
 It refuses a design whose final check has not passed, or whose result.gds or prepared.gds changed
 since it passed (check.py records their sha256 with the verdict; `--force` overrides). The stack plan
 `design.gds` is never written.

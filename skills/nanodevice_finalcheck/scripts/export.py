@@ -97,3 +97,7 @@ record(a.params, "finalcheck/export", ebl_layers=["%d/%d" % k for k in ebl if k 
        image=img_out and os.path.basename(img_out))
 print("result.gds + result.lyp; EBL layers %s (in %s); %s" % (", ".join("%d/%d" % k for k in ebl if k in dlay), os.path.basename(a.writes),
       ("photo overlay " + os.path.basename(img_out)) if img_out else "no photo overlay (no prepare.photo or alignment)"))
+for stale in ("writes.gds", "writes.lyp"):
+    if os.path.exists(os.path.join(out, stale)):
+        print("WARNING: %s is left from an earlier export; it is no longer written or updated and may not match "
+              "result.gds. Delete it by hand." % os.path.join(out, stale))
